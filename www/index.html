@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MuscleGotchi — Pixel Workout Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --gray: #64748b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      background: #0b1120;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      background: #1e293b;
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #0b1120;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 4px 12px;
+    }
+    .nav-btn.active { color: var(--accent); font-weight: 600; }
+    .nav-btn span.icon { font-size: 20px; }
+
+    /* Body Map */
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 11px;
+      margin-bottom: 12px;
+      color: var(--muted);
+    }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .diagram-wrapper {
+      position: relative;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      border: 2px solid #334155;
+    }
+    .diagram-wrapper img {
+      width: 100%;
+      display: block;
+      user-select: none;
+    }
+    .hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2.5px solid #0f172a;
+      background: var(--gray);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+      transition: transform 0.15s ease, background-color 0.3s ease;
+      z-index: 5;
+    }
+    .hotspot:active { transform: translate(-50%, -50%) scale(1.2); }
+    .hotspot-label {
+      position: absolute;
+      top: 30px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .caution-badge {
+      position: absolute;
+      top: -16px;
+      right: -10px;
+      font-size: 16px;
+      animation: flashWarn 0.8s infinite alternate;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));
+      pointer-events: none;
+    }
+    @keyframes flashWarn {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0.25; transform: scale(1.2); }
+    }
+
+    /* Quick Muscle Chips */
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .muscle-chip {
+      background: var(--card);
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .muscle-chip .status-pill {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+
+    /* Sprite Screen */
+    .back-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .btn {
+      background: var(--card-light);
+      color: var(--text);
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-green { background: var(--green); color: #052e16; }
+
+    .sprite-stage {
+      background: radial-gradient(circle at center, #1e293b 0%, #0b1120 100%);
+      border: 2px solid #334155;
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      position: relative;
+      margin-bottom: 14px;
+    }
+    canvas#spriteCanvas {
+      width: 160px;
+      height: 160px;
+      image-rendering: pixelated;
+      cursor: pointer;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 2px dashed #475569;
+      padding: 8px;
+      transition: transform 0.12s;
+    }
+    canvas#spriteCanvas:active { transform: scale(0.95); }
+    .tap-hint {
+      font-size: 12px;
+      color: var(--accent);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+    .sprite-menu {
+      display: none;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+      animation: popIn 0.18s ease-out;
+    }
+    .sprite-menu.open { display: flex; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card h3 { margin: 0 0 10px 0; font-size: 15px; color: var(--accent); }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box {
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 16px; font-weight: 700; margin-top: 3px; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    /* Rest Timer */
+    .timer-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+    .timer-display { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--yellow); }
+
+    /* Calendar & Volume Chart */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .cal-day-name { font-size: 11px; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1;
+      background: #0f172a;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-cell.today { border-color: var(--accent); }
+    .cal-cell.has-workout { background: rgba(34, 197, 94, 0.2); border-color: var(--green); font-weight: 700; }
+    .cal-dots { display: flex; gap: 2px; margin-top: 2px; }
+    .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+
+    .vol-row { margin-bottom: 10px; }
+    .vol-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .vol-bar-bg { background: #0f172a; height: 10px; border-radius: 999px; overflow: hidden; }
+    .vol-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #22c55e); border-radius: 999px; transition: width 0.4s ease; }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 13px;
+    }
+    .history-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>👾 MuscleGotchi</h1>
+  <span class="badge" id="headerProfileBadge">25y • 175cm • 75kg</span>
+</header>
+
+<div class="container">
+  <!-- SCREEN 1: BODY MAP -->
+  <section id="screen-map" class="screen active">
+    <div class="legend">
+      <span><i class="dot" style="background:var(--gray)"></i> Untracked</span>
+      <span><i class="dot" style="background:var(--green)"></i> Prime</span>
+      <span><i class="dot" style="background:var(--yellow)"></i> Fading</span>
+      <span><i class="dot" style="background:var(--red)"></i> Shrinking</span>
+      <span>⚠️ <3d left</span>
+    </div>
+
+    <div class="diagram-wrapper" id="diagramWrapper">
+      <img src="muscle-diagram.png" alt="Front and Back Muscle Diagram" onerror="this.style.display='none'; document.getElementById('fallbackSvg').style.display='block';" />
+      <!-- Fallback inline silhouette if image missing -->
+      <svg id="fallbackSvg" viewBox="0 0 400 260" style="display:none; width:100%; background:#fff;">
+        <text x="100" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">FRONT</text>
+        <circle cx="100" cy="52" r="16" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="72" y="72" width="56" height="82" rx="14" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="52" y="75" width="16" height="72" rx="8" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="132" y="75" width="16" height="72" rx="8" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="76" y="156" width="20" height="86" rx="9" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="104" y="156" width="20" height="86" rx="9" fill="none" stroke="#0f172a" stroke-width="3"/>
+
+        <text x="300" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">BACK</text>
+        <circle cx="300" cy="52" r="16" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="272" y="72" width="56" height="82" rx="14" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="252" y="75" width="16" height="72" rx="8" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="332" y="75" width="16" height="72" rx="8" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="276" y="156" width="20" height="86" rx="9" fill="none" stroke="#0f172a" stroke-width="3"/>
+        <rect x="304" y="156" width="20" height="86" rx="9" fill="none" stroke="#0f172a" stroke-width="3"/>
+      </svg>
+      <div id="hotspotsLayer"></div>
+    </div>
+
+    <div class="chip-grid" id="muscleChipGrid"></div>
+  </section>
+
+  <!-- SCREEN 2: MUSCLE SPRITE DETAIL -->
+  <section id="screen-sprite" class="screen">
+    <div class="back-row">
+      <button class="btn" onclick="showScreen('map')">← Body Map</button>
+      <strong id="spriteTitle" style="font-size:17px;">Chest</strong>
+      <span class="badge" id="spriteMoodBadge">Untracked</span>
+    </div>
+
+    <div class="sprite-stage">
+      <canvas id="spriteCanvas" width="32" height="32" onclick="toggleSpriteMenu()"></canvas>
+      <div class="tap-hint">👆 Tap your muscle buddy for options!</div>
+      <div class="sprite-menu open" id="spriteMenu">
+        <button class="btn btn-primary" onclick="openSpriteTab('stats')">📊 Current Stats</button>
+        <button class="btn btn-green" onclick="openSpriteTab('log')">➕ Add Workout</button>
+      </div>
+    </div>
+
+    <!-- Sub-view: Current Stats -->
+    <div id="sprite-tab-stats" class="card">
+      <h3>📊 Current Muscle Stats</h3>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">Optimal Frequency</div>
+          <div class="stat-val" id="statFreq">2–3x / week</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Days Since Trained</div>
+          <div class="stat-val" id="statDaysSince">Never</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Days Until Shrinking</div>
+          <div class="stat-val" id="statShrinkDays">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Suggested Rest Time</div>
+          <div class="stat-val" id="statRestTime">90 sec</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Current Est. 1RM</div>
+          <div class="stat-val" id="stat1RM">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Rec. Working Weight</div>
+          <div class="stat-val" id="statRecWeight">—</div>
+        </div>
+      </div>
+
+      <div class="stat-box" style="margin-top:10px;">
+        <div class="stat-label">🏆 Best Exercises</div>
+        <div class="stat-val" style="font-size:13px; font-weight:500; margin-top:4px;" id="statExercises"></div>
+      </div>
+
+      <div class="timer-box">
+        <div>
+          <div class="stat-label">Rest Timer (Auto-set by intensity)</div>
+          <div class="timer-display" id="timerDisplay">01:30</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-primary" onclick="startRestTimer()">Start</button>
+          <button class="btn" onclick="resetRestTimer()">Reset</button>
+        </div>
+      </div>
+
+      <h3 style="margin-top:16px;">📜 Recent Logs</h3>
+      <div id="muscleHistoryList"></div>
+    </div>
+
+    <!-- Sub-view: Add Workout -->
+    <div id="sprite-tab-log" class="card" style="display:none;">
+      <h3>➕ Log New Workout</h3>
+      <div class="form-group">
+        <label>Exercise</label>
+        <select id="logExerciseSelect"></select>
+      </div>
+      <div class="stat-grid">
+        <div class="form-group">
+          <label>Weight (<span class="unit-label">kg</span>)</label>
+          <input type="number" id="logWeight" placeholder="60" min="0" step="0.5" />
+        </div>
+        <div class="form-group">
+          <label>Reps per Set</label>
+          <input type="number" id="logReps" placeholder="10" min="1" max="100" />
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="form-group">
+          <label>Sets Completed</label>
+          <input type="number" id="logSets" value="3" min="1" max="20" />
+        </div>
+        <div class="form-group">
+          <label>Workout Intensity</label>
+          <select id="logIntensity">
+            <option value="light">Light (60s rest)</option>
+            <option value="moderate" selected>Moderate (90s rest)</option>
+            <option value="heavy">Heavy / Failure (180s rest)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Workout Date</label>
+        <input type="date" id="logDate" />
+      </div>
+      <button class="btn btn-green" style="width:100%; padding:12px; font-size:15px;" onclick="saveWorkout()">💾 Save Workout & Feed Muscle</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: GLOBAL CALENDAR & VOLUME CHART -->
+  <section id="screen-analytics" class="screen">
+    <div class="card">
+      <div class="cal-header">
+        <button class="btn" onclick="changeMonth(-1)">◀</button>
+        <strong id="calMonthTitle">November 2026</strong>
+        <button class="btn" onclick="changeMonth(1)">▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div id="calDayDetails" style="margin-top:12px; font-size:13px; color:var(--muted);">
+        Tap a highlighted date to inspect logged workouts.
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">📈 Weekly Volume by Muscle</h3>
+        <select id="volRangeSelect" onchange="renderVolumeChart()" style="background:#0f172a; color:#fff; border:1px solid #334155; border-radius:6px; padding:4px 8px; font-size:12px;">
+          <option value="7">Last 7 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="all">All Time</option>
+        </select>
+      </div>
+      <div id="volumeChartContainer"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: PROFILE & SETTINGS -->
+  <section id="screen-profile" class="screen">
+    <div class="card">
+      <h3>🧬 Body Profile (For Weight Targets)</h3>
+      <p style="font-size:12px; color:var(--muted); margin-top:0;">
+        Used to estimate baseline strength standards and recommended working weights (70% 1RM) when you haven't logged a lift yet.
+      </p>
+      <div class="stat-grid">
+        <div class="form-group">
+          <label>Age (years)</label>
+          <input type="number" id="profAge" value="25" min="14" max="90" />
+        </div>
+        <div class="form-group">
+          <label>Biological Sex</label>
+          <select id="profSex">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="form-group">
+          <label>Height (cm)</label>
+          <input type="number" id="profHeight" value="175" min="120" max="230" />
+        </div>
+        <div class="form-group">
+          <label>Body Weight (kg)</label>
+          <input type="number" id="profWeight" value="75" min="35" max="250" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Weight Display Unit</label>
+        <select id="profUnit">
+          <option value="kg">Kilograms (kg)</option>
+          <option value="lbs">Pounds (lbs)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveProfile()">Save Profile</button>
+    </div>
+
+    <div class="card">
+      <h3>🛠️ Data Management</h3>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" style="flex:1;" onclick="seedDemoData()">Load Demo Workouts</button>
+        <button class="btn" style="flex:1; background:#7f1d1d;" onclick="clearAllData()">Reset All Data</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-map" onclick="showScreen('map')">
+    <span class="icon">🧍</span>
+    <span>Body Map</span>
+  </button>
+  <button class="nav-btn" id="nav-analytics" onclick="showScreen('analytics')">
+    <span class="icon">📅</span>
+    <span>Calendar & Vol</span>
+  </button>
+  <button class="nav-btn" id="nav-profile" onclick="showScreen('profile')">
+    <span class="icon">⚙️</span>
+    <span>Profile</span>
+  </button>
+</nav>
+
+<script>
+const MUSCLES = [
+  { id: 'chest', name: 'Chest', shape: 'chest', x: 24, y: 29, freq: '2x / week', shrinkLimit: 10, bwRatio: 0.85, exercises: ['Barbell Bench Press', 'Incline Dumbbell Press', 'Cable Flyes', 'Dips'] },
+  { id: 'front_delt', name: 'Front Delt', shape: 'delt', x: 16, y: 24, freq: '2x / week', shrinkLimit: 10, bwRatio: 0.55, exercises: ['Overhead Barbell Press', 'Seated Dumbbell Press', 'Front Raises'] },
+  { id: 'side_delt', name: 'Side Delt', shape: 'delt', x: 35, y: 24, freq: '3x / week', shrinkLimit: 9, bwRatio: 0.25, exercises: ['Dumbbell Lateral Raises', 'Cable Lateral Raises', 'Upright Rows'] },
+  { id: 'biceps', name: 'Biceps', shape: 'arm', x: 13, y: 36, freq: '2–3x / week', shrinkLimit: 9, bwRatio: 0.40, exercises: ['Barbell Curl', 'Incline Dumbbell Curl', 'Hammer Curl'] },
+  { id: 'forearms', name: 'Forearms', shape: 'arm', x: 10, y: 47, freq: '2–3x / week', shrinkLimit: 11, bwRatio: 0.30, exercises: ['Wrist Curls', 'Reverse Curls', 'Farmer Carries'] },
+  { id: 'abs', name: 'Abs', shape: 'abs', x: 25, y: 44, freq: '3x / week', shrinkLimit: 8, bwRatio: 0.35, exercises: ['Hanging Leg Raises', 'Cable Crunches', 'Ab Wheel Rollouts'] },
+  { id: 'quads', name: 'Quads', shape: 'leg', x: 20, y: 65, freq: '2x / week', shrinkLimit: 12, bwRatio: 1.25, exercises: ['Barbell Back Squat', 'Leg Press', 'Bulgarian Split Squat', 'Leg Extensions'] },
+  { id: 'calves', name: 'Calves', shape: 'leg', x: 19, y: 84, freq: '3x / week', shrinkLimit: 10, bwRatio: 0.90, exercises: ['Standing Calf Raises', 'Seated Calf Raises'] },
+
+  { id: 'traps', name: 'Traps', shape: 'back', x: 74, y: 21, freq: '2x / week', shrinkLimit: 11, bwRatio: 0.95, exercises: ['Barbell Shrugs', 'Dumbbell Shrugs', 'Rack Pulls'] },
+  { id: 'rear_delt', name: 'Rear Delt', shape: 'delt', x: 84, y: 25, freq: '3x / week', shrinkLimit: 9, bwRatio: 0.25, exercises: ['Reverse Pec Deck', 'Bent-Over Rear Delt Flyes', 'Face Pulls'] },
+  { id: 'mid_back', name: 'Middle Back', shape: 'back', x: 74, y: 30, freq: '2x / week', shrinkLimit: 11, bwRatio: 0.85, exercises: ['Chest-Supported Row', 'Seated Cable Row', 'Barbell Bent-Over Row'] },
+  { id: 'lats', name: 'Lats', shape: 'back', x: 68, y: 38, freq: '2x / week', shrinkLimit: 11, bwRatio: 0.90, exercises: ['Pull-Ups / Chin-Ups', 'Lat Pulldowns', 'Single-Arm Dumbbell Row'] },
+  { id: 'triceps', name: 'Triceps', shape: 'arm', x: 86, y: 36, freq: '2–3x / week', shrinkLimit: 9, bwRatio: 0.50, exercises: ['Cable Tricep Pushdowns', 'Skullcrushers', 'Close-Grip Bench Press'] },
+  { id: 'glutes', name: 'Glutes', shape: 'leg', x: 74, y: 53, freq: '2x / week', shrinkLimit: 12, bwRatio: 1.35, exercises: ['Barbell Hip Thrusts', 'Romanian Deadlifts', 'Walking Lunges'] },
+  { id: 'hamstrings', name: 'Hamstrings', shape: 'leg', x: 79, y: 67, freq: '2x / week', shrinkLimit: 12, bwRatio: 0.95, exercises: ['Romanian Deadlifts', 'Lying Leg Curls', 'Seated Leg Curls'] }
+];
+
+let state = {
+  profile: { age: 25, sex: 'male', height: 175, weight: 75, unit: 'kg' },
+  logs: [] // { id, muscleId, exercise, weightKg, reps, sets, intensity, date }
+};
+
+let currentMuscleId = 'chest';
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let timerSeconds = 90;
+let timerInterval = null;
+let animFrame = 0;
+
+function loadState() {
+  const saved = localStorage.getItem('musclegotchi_v3');
+  if (saved) {
+    try { state = JSON.parse(saved); } catch(e) {}
+  }
+  document.getElementById('profAge').value = state.profile.age;
+  document.getElementById('profSex').value = state.profile.sex;
+  document.getElementById('profHeight').value = state.profile.height;
+  document.getElementById('profWeight').value = state.profile.weight;
+  document.getElementById('profUnit').value = state.profile.unit;
+  updateHeaderBadge();
+}
+
+function saveState() {
+  localStorage.setItem('musclegotchi_v3', JSON.stringify(state));
+}
+
+function updateHeaderBadge() {
+  const p = state.profile;
+  const wDisp = p.unit === 'lbs' ? Math.round(p.weight * 2.20462) + 'lb' : p.weight + 'kg';
+  document.getElementById('headerProfileBadge').textContent = `${p.age}y • ${p.height}cm • ${wDisp}`;
+  document.querySelectorAll('.unit-label').forEach(el => el.textContent = p.unit);
+}
+
+function formatWeight(kg) {
+  if (state.profile.unit === 'lbs') return Math.round(kg * 2.20462) + ' lbs';
+  return Math.round(kg * 10) / 10 + ' kg';
+}
+
+function getMuscleLogs(muscleId) {
+  return state.logs
+    .filter(l => l.muscleId === muscleId)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+function getMuscleStatus(muscle) {
+  const mLogs = getMuscleLogs(muscle.id);
+  if (mLogs.length === 0) {
+    return { status: 'untracked', color: '#64748b', daysSince: null, daysLeft: null, caution: false, label: 'Untracked' };
+  }
+  const lastDate = new Date(mLogs[0].date + 'T00:00:00');
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const daysSince = Math.max(0, Math.floor((today - lastDate) / (1000 * 60 * 60 * 24)));
+  const daysLeft = muscle.shrinkLimit - daysSince;
+
+  let color = '#22c55e';
+  let status = 'prime';
+  let label = 'Prime & Growing';
+
+  if (daysLeft <= 0) {
+    color = '#ef4444';
+    status = 'shrinking';
+    label = 'Atrophy Risk!';
+  } else {
+    // Interpolate green (#22c55e) -> yellow (#eab308) -> red (#ef4444)
+    const ratio = Math.min(1, daysSince / muscle.shrinkLimit);
+    if (ratio < 0.5) {
+      color = '#22c55e';
+      status = 'prime';
+      label = 'Well Trained';
+    } else if (ratio < 0.8) {
+      color = '#eab308';
+      status = 'fading';
+      label = 'Needs Stimulus Soon';
+    } else {
+      color = '#f97316';
+      status = 'warning';
+      label = 'Almost Shrinking!';
+    }
+  }
+  const caution = daysLeft > 0 && daysLeft <= 3;
+  return { status, color, daysSince, daysLeft, caution, label };
+}
+
+function calcEstimated1RM(muscle) {
+  const mLogs = getMuscleLogs(muscle.id);
+  if (mLogs.length > 0) {
+    let best1RM = 0;
+    mLogs.forEach(l => {
+      const est = l.weightKg * (1 + l.reps / 30);
+      if (est > best1RM) best1RM = est;
+    });
+    return { val: best1RM, source: 'logged' };
+  }
+  // Baseline estimate from age, sex, height, weight
+  const p = state.profile;
+  const sexMult = p.sex === 'female' ? 0.65 : 1.0;
+  const ageMult = p.age < 18 ? 0.8 : (p.age > 45 ? Math.max(0.7, 1 - (p.age - 45) * 0.008) : 1.0);
+  const bmi = p.weight / Math.pow(p.height / 100, 2);
+  const frameMult = bmi > 26 ? 1.05 : (bmi < 19 ? 0.9 : 1.0);
+  const est = p.weight * muscle.bwRatio * sexMult * ageMult * frameMult;
+  return { val: est, source: 'estimated' };
+}
+
+function renderBodyMap() {
+  const layer = document.getElementById('hotspotsLayer');
+  const grid = document.getElementById('muscleChipGrid');
+  layer.innerHTML = '';
+  grid.innerHTML = '';
+
+  MUSCLES.forEach(m => {
+    const st = getMuscleStatus(m);
+    const spot = document.createElement('div');
+    spot.className = 'hotspot';
+    spot.style.left = m.x + '%';
+    spot.style.top = m.y + '%';
+    spot.style.backgroundColor = st.color;
+    spot.onclick = () => openMuscle(m.id);
+
+    if (st.caution) {
+      const warn = document.createElement('span');
+      warn.className = 'caution-badge';
+      warn.textContent = '⚠️';
+      spot.appendChild(warn);
+    }
+
+    const lbl = document.createElement('span');
+    lbl.className = 'hotspot-label';
+    lbl.textContent = m.name;
+    spot.appendChild(lbl);
+    layer.appendChild(spot);
+
+    const chip = document.createElement('button');
+    chip.className = 'muscle-chip';
+    chip.onclick = () => openMuscle(m.id);
+    chip.innerHTML = `<span>${m.name} ${st.caution ? '⚠️' : ''}</span><span class="status-pill" style="background:${st.color}"></span>`;
+    grid.appendChild(chip);
+  });
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+
+  if (name === 'map') renderBodyMap();
+  if (name === 'analytics') {
+    renderCalendar();
+    renderVolumeChart();
+  }
+}
+
+function openMuscle(id) {
+  currentMuscleId = id;
+  const muscle = MUSCLES.find(m => m.id === id);
+  const st = getMuscleStatus(muscle);
+  const mLogs = getMuscleLogs(id);
+
+  document.getElementById('spriteTitle').textContent = muscle.name;
+  const badge = document.getElementById('spriteMoodBadge');
+  badge.textContent = st.label;
+  badge.style.color = st.color;
+
+  document.getElementById('statFreq').textContent = muscle.freq;
+  document.getElementById('statDaysSince').textContent = st.daysSince === null ? 'Not yet' : (st.daysSince === 0 ? 'Today' : `${st.daysSince}d ago`);
+  document.getElementById('statShrinkDays').textContent = st.daysLeft === null ? `${muscle.shrinkLimit}d max` : (st.daysLeft <= 0 ? '0d (Shrinking!)' : `${st.daysLeft} days left`);
+
+  const oneRM = calcEstimated1RM(muscle);
+  const recWorking = oneRM.val * 0.70;
+  document.getElementById('stat1RM').textContent = `${formatWeight(oneRM.val)} (${oneRM.source === 'logged' ? 'Actual' : 'Est.'})`;
+  document.getElementById('statRecWeight').textContent = `${formatWeight(recWorking)} (70%)`;
+  document.getElementById('statExercises').textContent = muscle.exercises.join(' • ');
+
+  // Rest time from last intensity
+  let restSec = 90;
+  if (mLogs.length > 0) {
+    if (mLogs[0].intensity === 'light') restSec = 60;
+    else if (mLogs[0].intensity === 'heavy') restSec = 180;
+  }
+  document.getElementById('statRestTime').textContent = `${restSec} sec`;
+  timerSeconds = restSec;
+  updateTimerDisplay();
+
+  // Populate Log Form
+  const sel = document.getElementById('logExerciseSelect');
+  sel.innerHTML = muscle.exercises.map(ex => `<option value="${ex}">${ex}</option>`).join('');
+  document.getElementById('logWeight').value = Math.round(state.profile.unit === 'lbs' ? recWorking * 2.20462 : recWorking);
+  document.getElementById('logReps').value = 10;
+  document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+
+  // History list
+  const histEl = document.getElementById('muscleHistoryList');
+  if (mLogs.length === 0) {
+    histEl.innerHTML = '<div style="font-size:12px; color:var(--muted);">No workouts logged yet. Tap the sprite and choose Add Workout!</div>';
+  } else {
+    histEl.innerHTML = mLogs.slice(0, 6).map(l => `
+      <div class="history-item">
+        <div>
+          <strong>${l.exercise}</strong><br/>
+          <span style="font-size:11px; color:var(--muted);">${l.date} • ${l.intensity}</span>
+        </div>
+        <div style="text-align:right;">
+          <strong>${l.sets} × ${l.reps}</strong><br/>
+          <span style="color:var(--accent);">${formatWeight(l.weightKg)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('spriteMenu').classList.add('open');
+  openSpriteTab('stats');
+  showScreen('sprite');
+}
+
+function toggleSpriteMenu() {
+  document.getElementById('spriteMenu').classList.toggle('open');
+}
+
+function openSpriteTab(tab) {
+  document.getElementById('sprite-tab-stats').style.display = tab === 'stats' ? 'block' : 'none';
+  document.getElementById('sprite-tab-log').style.display = tab === 'log' ? 'block' : 'none';
+}
+
+function saveWorkout() {
+  const exercise = document.getElementById('logExerciseSelect').value;
+  let weight = parseFloat(document.getElementById('logWeight').value) || 0;
+  if (state.profile.unit === 'lbs') weight = weight / 2.20462;
+  const reps = parseInt(document.getElementById('logReps').value) || 8;
+  const sets = parseInt(document.getElementById('logSets').value) || 3;
+  const intensity = document.getElementById('logIntensity').value;
+  const date = document.getElementById('logDate').value || new Date().toISOString().split('T')[0];
+
+  state.logs.push({
+    id: Date.now(),
+    muscleId: currentMuscleId,
+    exercise,
+    weightKg: weight,
+    reps,
+    sets,
+    intensity,
+    date
+  });
+  saveState();
+  openMuscle(currentMuscleId);
+}
+
+// Rest Timer
+function updateTimerDisplay() {
+  const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+  const s = String(timerSeconds % 60).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+}
+function startRestTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (timerSeconds > 0) {
+      timerSeconds--;
+      updateTimerDisplay();
+    } else {
+      clearInterval(timerInterval);
+    }
+  }, 1000);
+}
+function resetRestTimer() {
+  clearInterval(timerInterval);
+  const muscle = MUSCLES.find(m => m.id === currentMuscleId);
+  const mLogs = getMuscleLogs(muscle.id);
+  timerSeconds = (mLogs[0]?.intensity === 'heavy') ? 180 : (mLogs[0]?.intensity === 'light' ? 60 : 90);
+  updateTimerDisplay();
+}
+
+// Pixel Art Sprite Renderer
+function drawSprite() {
+  const canvas = document.getElementById('spriteCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 32, 32);
+
+  const muscle = MUSCLES.find(m => m.id === currentMuscleId) || MUSCLES[0];
+  const st = getMuscleStatus(muscle);
+  const bounce = Math.sin(animFrame * 0.15) > 0 ? 0 : 1;
+
+  // Body Fill Color
+  let fill = '#94a3b8';
+  let dark = '#475569';
+  if (st.status === 'prime') { fill = '#4ade80'; dark = '#16a34a'; }
+  else if (st.status === 'fading') { fill = '#facc15'; dark = '#ca8a04'; }
+  else if (st.status === 'warning') { fill = '#fb923c'; dark = '#ea580c'; }
+  else if (st.status === 'shrinking') { fill = '#f87171'; dark = '#dc2626'; }
+
+  ctx.save();
+  ctx.translate(0, bounce);
+
+  // Shape silhouette
+  ctx.fillStyle = fill;
+  if (muscle.shape === 'arm') {
+    // Flexing bicep arm
+    ctx.fillRect(6, 14, 18, 10);
+    ctx.fillRect(10, 8, 10, 7);
+    ctx.fillRect(20, 6, 6, 12);
+    ctx.fillStyle = dark;
+    ctx.fillRect(12, 10, 6, 2);
+  } else if (muscle.shape === 'abs') {
+    // Six-pack block
+    ctx.fillRect(8, 5, 16, 22);
+    ctx.fillStyle = dark;
+    ctx.fillRect(15, 6, 2, 20);
+    ctx.fillRect(9, 12, 14, 1);
+    ctx.fillRect(9, 18, 14, 1);
+  } else if (muscle.shape === 'chest') {
+    // Twin pec shields
+    ctx.fillRect(5, 7, 10, 15);
+    ctx.fillRect(17, 7, 10, 15);
+    ctx.fillRect(14, 9, 4, 11);
+    ctx.fillStyle = dark;
+    ctx.fillRect(15, 8, 2, 14);
+  } else if (muscle.shape === 'back') {
+    // Cobra V-taper lats
+    ctx.fillRect(5, 6, 22, 8);
+    ctx.fillRect(8, 14, 16, 7);
+    ctx.fillRect(11, 21, 10, 6);
+    ctx.fillStyle = dark;
+    ctx.fillRect(15, 7, 2, 19);
+  } else if (muscle.shape === 'leg') {
+    // Muscular leg + sneaker
+    ctx.fillRect(10, 4, 12, 14);
+    ctx.fillRect(11, 18, 9, 7);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(11, 25, 13, 4);
+  } else {
+    // Deltoid rounded cap
+    ctx.fillRect(8, 7, 16, 16);
+    ctx.fillRect(6, 10, 20, 10);
+  }
+
+  // Cute Pixel Face
+  ctx.fillStyle = '#0f172a';
+  if (st.status === 'prime') {
+    // Happy confident eyes + grin + sweat sparkle
+    ctx.fillRect(11, 12, 2, 3);
+    ctx.fillRect(19, 12, 2, 3);
+    ctx.fillRect(12, 18, 8, 2);
+    ctx.fillRect(11, 17, 1, 1);
+    ctx.fillRect(20, 17, 1, 1);
+    // Rosy cheeks
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(9, 15, 2, 1);
+    ctx.fillRect(21, 15, 2, 1);
+  } else if (st.status === 'fading' || st.status === 'warning') {
+    // Worried flat mouth
+    ctx.fillRect(11, 13, 2, 2);
+    ctx.fillRect(19, 13, 2, 2);
+    ctx.fillRect(12, 18, 8, 1);
+    // Sweat drop
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(24, 9 + (bounce ? 1 : 0), 2, 3);
+  } else if (st.status === 'shrinking') {
+    // Sad crying eyes + frown
+    ctx.fillRect(11, 13, 2, 2);
+    ctx.fillRect(19, 13, 2, 2);
+    ctx.fillRect(12, 19, 8, 1);
+    ctx.fillRect(11, 20, 1, 1);
+    ctx.fillRect(20, 20, 1, 1);
+    // Tears
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(11, 16 + (bounce ? 1 : 0), 2, 4);
+    ctx.fillRect(19, 16 + (bounce ? 1 : 0), 2, 4);
+  } else {
+    // Sleeping untracked face
+    ctx.fillRect(10, 14, 4, 1);
+    ctx.fillRect(18, 14, 4, 1);
+    ctx.fillRect(14, 18, 4, 1);
+    ctx.fillStyle = '#e2e8f0';
+    if (bounce === 0) {
+      ctx.fillRect(23, 5, 3, 1);
+      ctx.fillRect(24, 6, 1, 1);
+      ctx.fillRect(23, 7, 3, 1);
+    }
+  }
+
+  ctx.restore();
+  animFrame++;
+}
+setInterval(drawSprite, 120);
+
+// Global Calendar & Volume Chart
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthTitle').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  for (let i = 0; i < firstDay; i++) {
+    grid.innerHTML += `<div></div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const dayLogs = state.logs.filter(l => l.date === dateStr);
+    const isToday = dateStr === todayStr;
+    const dots = dayLogs.slice(0, 3).map(() => `<span class="cal-dot"></span>`).join('');
+
+    const cell = document.createElement('div');
+    cell.className = `cal-cell ${isToday ? 'today' : ''} ${dayLogs.length ? 'has-workout' : ''}`;
+    cell.innerHTML = `<span>${d}</span><div class="cal-dots">${dots}</div>`;
+    cell.onclick = () => showDayDetails(dateStr, dayLogs);
+    grid.appendChild(cell);
+  }
+}
+
+function showDayDetails(dateStr, dayLogs) {
+  const box = document.getElementById('calDayDetails');
+  if (dayLogs.length === 0) {
+    box.innerHTML = `<strong>${dateStr}</strong>: Rest day (no workouts logged).`;
+    return;
+  }
+  box.innerHTML = `<strong>${dateStr} (${dayLogs.length} entries)</strong><br/>` + dayLogs.map(l => {
+    const m = MUSCLES.find(x => x.id === l.muscleId);
+    return `• <b>${m ? m.name : l.muscleId}</b>: ${l.exercise} — ${l.sets}×${l.reps} @ ${formatWeight(l.weightKg)}`;
+  }).join('<br/>');
+}
+
+function renderVolumeChart() {
+  const range = document.getElementById('volRangeSelect').value;
+  const now = new Date();
+  const filtered = state.logs.filter(l => {
+    if (range === 'all') return true;
+    const d = new Date(l.date + 'T00:00:00');
+    const diffDays = (now - d) / (1000 * 60 * 60 * 24);
+    return diffDays <= parseInt(range);
+  });
+
+  const totals = MUSCLES.map(m => {
+    const mLogs = filtered.filter(l => l.muscleId === m.id);
+    const sets = mLogs.reduce((acc, l) => acc + l.sets, 0);
+    const tonnageKg = mLogs.reduce((acc, l) => acc + (l.sets * l.reps * l.weightKg), 0);
+    return { name: m.name, sets, tonnageKg };
+  }).sort((a, b) => b.sets - a.sets);
+
+  const maxSets = Math.max(10, ...totals.map(t => t.sets));
+  const container = document.getElementById('volumeChartContainer');
+  container.innerHTML = totals.map(t => {
+    const pct = Math.min(100, Math.round((t.sets / maxSets) * 100));
+    const tonDisp = state.profile.unit === 'lbs' ? Math.round(t.tonnageKg * 2.20462) + ' lbs' : Math.round(t.tonnageKg) + ' kg';
+    return `
+      <div class="vol-row">
+        <div class="vol-meta">
+          <strong>${t.name}</strong>
+          <span style="color:var(--muted);">${t.sets} sets • ${tonDisp} vol</span>
+        </div>
+        <div class="vol-bar-bg">
+          <div class="vol-bar-fill" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function saveProfile() {
+  state.profile = {
+    age: parseInt(document.getElementById('profAge').value) || 25,
+    sex: document.getElementById('profSex').value,
+    height: parseInt(document.getElementById('profHeight').value) || 175,
+    weight: parseFloat(document.getElementById('profWeight').value) || 75,
+    unit: document.getElementById('profUnit').value
+  };
+  saveState();
+  updateHeaderBadge();
+  alert('Profile saved! Weight targets updated.');
+}
+
+function seedDemoData() {
+  const daysAgo = (n) => {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toISOString().split('T')[0];
+  };
+  state.logs = [
+    { id: 1, muscleId: 'chest', exercise: 'Barbell Bench Press', weightKg: 70, reps: 8, sets: 4, intensity: 'heavy', date: daysAgo(1) },
+    { id: 2, muscleId: 'front_delt', exercise: 'Overhead Barbell Press', weightKg: 45, reps: 10, sets: 3, intensity: 'moderate', date: daysAgo(1) },
+    { id: 3, muscleId: 'triceps', exercise: 'Cable Tricep Pushdowns', weightKg: 28, reps: 12, sets: 3, intensity: 'moderate', date: daysAgo(1) },
+    { id: 4, muscleId: 'lats', exercise: 'Pull-Ups / Chin-Ups', weightKg: 75, reps: 9, sets: 4, intensity: 'heavy', date: daysAgo(3) },
+    { id: 5, muscleId: 'biceps', exercise: 'Barbell Curl', weightKg: 32, reps: 10, sets: 3, intensity: 'moderate', date: daysAgo(3) },
+    { id: 6, muscleId: 'quads', exercise: 'Barbell Back Squat', weightKg: 95, reps: 8, sets: 4, intensity: 'heavy', date: daysAgo(10) },
+    { id: 7, muscleId: 'abs', exercise: 'Hanging Leg Raises', weightKg: 10, reps: 15, sets: 3, intensity: 'light', date: daysAgo(6) }
+  ];
+  saveState();
+  renderBodyMap();
+  alert('Demo workouts loaded! Check Body Map & Calendar.');
+}
+
+function clearAllData() {
+  if (confirm('Clear all saved workouts?')) {
+    state.logs = [];
+    saveState();
+    renderBodyMap();
+  }
+}
+
+loadState();
+renderBodyMap();
+</script>
+</body>
+</html>
