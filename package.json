@@ -1,0 +1,16 @@
+{
+  "name": "musclegotchi-workout-tracker",
+  "version": "1.0.0",
+  "description": "Pixel-art muscle group workout tracker with Capacitor Android build",
+  "scripts": {
+    "build": "mkdir -p www && cp index.html www/ && cp -f muscle-diagram.png www/ 2>/dev/null || true",
+    "cap:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
